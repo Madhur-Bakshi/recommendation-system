@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GNN Music Recommendation System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .user-section {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .user-input {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-input label {
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .user-input input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .user-input input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card .label {
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .section h2 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .song-list {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .song-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .song-list::-webkit-scrollbar-track {
+            background: #e9ecef;
+            border-radius: 10px;
+        }
+
+        .song-list::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .song-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .song-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: #667eea;
+        }
+
+        .song-item.playing {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(102, 126, 234, 0);
+            }
+        }
+
+        .song-item.liked {
+            border-color: #e74c3c;
+            background: #fff5f5;
+        }
+
+        .song-info {
+            flex: 1;
+        }
+
+        .song-title {
+            font-weight: 600;
+            font-size: 1.05em;
+            margin-bottom: 5px;
+        }
+
+        .song-status {
+            font-size: 0.85em;
+            color: #6c757d;
+        }
+
+        .song-item.playing .song-status {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .song-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-play {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-play:hover {
+            background: #5568d3;
+            transform: scale(1.05);
+        }
+
+        .btn-like {
+            background: white;
+            color: #e74c3c;
+            border: 2px solid #e74c3c;
+        }
+
+        .btn-like:hover {
+            background: #e74c3c;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .btn-like.liked {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .recommendation-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s;
+        }
+
+        .recommendation-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .rec-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .rec-title {
+            font-weight: 600;
+            font-size: 1.05em;
+            color: #495057;
+        }
+
+        .rec-score {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .rec-reason {
+            font-size: 0.9em;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+            opacity: 0.3;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .refresh-btn {
+            background: #28a745;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            margin-top: 15px;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 GNN Music Recommendation System</h1>
+            <p>Powered by Graph Neural Networks for Real-Time Personalized Recommendations</p>
+        </div>
+
+        <div class="user-section">
+            <div class="user-input">
+                <label for="username">👤 Username:</label>
+                <input type="text" id="username" placeholder="Enter your name..." value="{{ random_username if random_username else 'Guest' }}" readonly>
+                <button class="btn btn-play" onclick="generateNewUsername()" style="margin-left: 10px;">
+                    🔄 New User
+                </button>
+            </div>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="number" id="stat-played">0</div>
+                    <div class="label">Songs Played</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="stat-liked">0</div>
+                    <div class="label">Songs Liked</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="stat-unique">0</div>
+                    <div class="label">Unique Songs</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="section">
+                <h2>🎼 All Songs</h2>
+                <div class="song-list" id="all-songs">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Loading songs...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>✨ Recommended For You</h2>
+                <button class="refresh-btn" onclick="refreshRecommendations()">
+                    🔄 Refresh Recommendations
+                </button>
+                <div class="song-list" id="recommendations">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🎧</div>
+                        <p>Play or like some songs to get personalized recommendations!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Session state
+        let watchedSongs = new Set();
+        let likedSongs = new Set();
+        let currentlyPlaying = null;
+        let sessionStartTime = Date.now();
+
+        // Load all songs on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSongs();
+        });
+
+        // Track session end
+        window.addEventListener('beforeunload', function(e) {
+            endSession();
+        });
+
+        // Generate new username
+        async function generateNewUsername() {
+            try {
+                const response = await fetch('/api/generate_username');
+                const data = await response.json();
+                
+                // End current session
+                await endSession();
+                
+                // Reset session
+                watchedSongs.clear();
+                likedSongs.clear();
+                currentlyPlaying = null;
+                sessionStartTime = Date.now();
+                
+                // Set new username
+                document.getElementById('username').value = data.username;
+                
+                // Reset UI
+                updateStats();
+                loadSongs();
+                
+                // Clear recommendations
+                document.getElementById('recommendations').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🎧</div>
+                        <p>Play or like some songs to get personalized recommendations!</p>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error generating username:', error);
+            }
+        }
+
+        // End session and log data
+        async function endSession() {
+            const username = document.getElementById('username').value;
+            const duration = Math.floor((Date.now() - sessionStartTime) / 1000);
+            
+            if (watchedSongs.size === 0 && likedSongs.size === 0) {
+                return; // No activity to log
+            }
+            
+            try {
+                await fetch('/api/end_session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: username,
+                        watched: Array.from(watchedSongs),
+                        liked: Array.from(likedSongs),
+                        duration: duration
+                    })
+                });
+            } catch (error) {
+                console.error('Error ending session:', error);
+            }
+        }
+
+        // Load all available songs
+        async function loadSongs() {
+            try {
+                const response = await fetch('/api/songs');
+                const data = await response.json();
+                
+                const songsContainer = document.getElementById('all-songs');
+                songsContainer.innerHTML = '';
+                
+                data.songs.forEach(song => {
+                    const songElement = createSongElement(song);
+                    songsContainer.appendChild(songElement);
+                });
+            } catch (error) {
+                console.error('Error loading songs:', error);
+                document.getElementById('all-songs').innerHTML = 
+                    '<div class="empty-state"><p>Error loading songs. Please refresh the page.</p></div>';
+            }
+        }
+
+        // Create song element
+        function createSongElement(song) {
+            const div = document.createElement('div');
+            div.className = 'song-item';
+            div.id = `song-${song.replace(/\s+/g, '-')}`;
+            
+            const isLiked = likedSongs.has(song);
+            const isWatched = watchedSongs.has(song);
+            
+            if (isLiked) div.classList.add('liked');
+            
+            div.innerHTML = `
+                <div class="song-info">
+                    <div class="song-title">${song}</div>
+                    <div class="song-status">
+                        ${isWatched ? '▶️ Played' : ''} 
+                        ${isLiked ? '❤️ Liked' : ''}
+                    </div>
+                </div>
+                <div class="song-actions">
+                    <button class="btn btn-play" onclick="playSong('${song}')">
+                        ▶️ Play
+                    </button>
+                    <button class="btn btn-like ${isLiked ? 'liked' : ''}" onclick="likeSong('${song}')">
+                        ${isLiked ? '❤️' : '🤍'} Like
+                    </button>
+                </div>
+            `;
+            
+            return div;
+        }
+
+        // Play a song
+        async function playSong(song) {
+            // Stop currently playing song
+            if (currentlyPlaying) {
+                const prevElement = document.getElementById(`song-${currentlyPlaying.replace(/\s+/g, '-')}`);
+                if (prevElement) {
+                    prevElement.classList.remove('playing');
+                }
+            }
+            
+            // Mark as playing
+            currentlyPlaying = song;
+            const songElement = document.getElementById(`song-${song.replace(/\s+/g, '-')}`);
+            if (songElement) {
+                songElement.classList.add('playing');
+            }
+            
+            // Add to watched
+            watchedSongs.add(song);
+            
+            // Record interaction
+            await recordInteraction(song, 'play');
+            
+            // Update UI
+            updateStats();
+            updateSongElement(song);
+            
+            // Auto-refresh recommendations after playing
+            setTimeout(() => {
+                refreshRecommendations();
+            }, 500);
+            
+            // Simulate song ending after 3 seconds
+            setTimeout(() => {
+                if (currentlyPlaying === song) {
+                    songElement.classList.remove('playing');
+                    currentlyPlaying = null;
+                }
+            }, 3000);
+        }
+
+        // Like a song
+        async function likeSong(song) {
+            if (likedSongs.has(song)) {
+                // Unlike
+                likedSongs.delete(song);
+            } else {
+                // Like
+                likedSongs.add(song);
+                await recordInteraction(song, 'like');
+            }
+            
+            // Update UI
+            updateStats();
+            updateSongElement(song);
+            
+            // Auto-refresh recommendations after liking
+            setTimeout(() => {
+                refreshRecommendations();
+            }, 500);
+        }
+
+        // Record interaction with backend
+        async function recordInteraction(song, action) {
+            try {
+                const username = document.getElementById('username').value || 'Guest';
+                await fetch('/api/interact', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: username,
+                        song: song,
+                        action: action
+                    })
+                });
+            } catch (error) {
+                console.error('Error recording interaction:', error);
+            }
+        }
+
+        // Update song element UI
+        function updateSongElement(song) {
+            const songElement = document.getElementById(`song-${song.replace(/\s+/g, '-')}`);
+            if (!songElement) return;
+            
+            const isLiked = likedSongs.has(song);
+            const isWatched = watchedSongs.has(song);
+            
+            // Update classes
+            if (isLiked) {
+                songElement.classList.add('liked');
+            } else {
+                songElement.classList.remove('liked');
+            }
+            
+            // Update status text
+            const statusElement = songElement.querySelector('.song-status');
+            statusElement.innerHTML = `
+                ${isWatched ? '▶️ Played' : ''} 
+                ${isLiked ? '❤️ Liked' : ''}
+            `;
+            
+            // Update like button
+            const likeButton = songElement.querySelector('.btn-like');
+            if (isLiked) {
+                likeButton.classList.add('liked');
+                likeButton.innerHTML = '❤️ Like';
+            } else {
+                likeButton.classList.remove('liked');
+                likeButton.innerHTML = '🤍 Like';
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('stat-played').textContent = watchedSongs.size;
+            document.getElementById('stat-liked').textContent = likedSongs.size;
+            
+            const uniqueSongs = new Set([...watchedSongs, ...likedSongs]);
+            document.getElementById('stat-unique').textContent = uniqueSongs.size;
+        }
+
+        // Refresh recommendations
+        async function refreshRecommendations() {
+            const recsContainer = document.getElementById('recommendations');
+            recsContainer.innerHTML = '<div class="loading"><div class="spinner"></div><p>Getting recommendations...</p></div>';
+            
+            try {
+                const username = document.getElementById('username').value || 'Guest';
+                const response = await fetch('/api/recommendations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: username,
+                        watched: Array.from(watchedSongs),
+                        liked: Array.from(likedSongs)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                recsContainer.innerHTML = '';
+                
+                if (data.recommendations.length === 0) {
+                    recsContainer.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🎧</div>
+                            <p>No new recommendations available. Try interacting with more songs!</p>
+                        </div>
+                    `;
+                } else {
+                    data.recommendations.forEach((rec, index) => {
+                        const recElement = document.createElement('div');
+                        recElement.className = 'recommendation-item';
+                        recElement.innerHTML = `
+                            <div class="rec-header">
+                                <div class="rec-title">${index + 1}. ${rec.video}</div>
+                                <div class="rec-score">Score: ${rec.score.toFixed(3)}</div>
+                            </div>
+                            <div class="rec-reason">Recommended by GNN based on your preferences</div>
+                        `;
+                        recElement.onclick = () => playSong(rec.video);
+                        recElement.style.cursor = 'pointer';
+                        recsContainer.appendChild(recElement);
+                    });
+                }
+            } catch (error) {
+                console.error('Error getting recommendations:', error);
+                recsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <p>Error loading recommendations. Please try again.</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

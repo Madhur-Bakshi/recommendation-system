@@ -1,0 +1,6 @@
+('SwiftFalcon185', 'Angrezi Beat', 'watched', 1),  # Logged at 2025-11-09 21:00:05
+('SwiftFalcon185', 'Shape Of You', 'watched', 1),  # Logged at 2025-11-09 21:00:09
+('SwiftFalcon185', 'Blinding Lights', 'watched', 1),  # Logged at 2025-11-09 21:00:14
+('SwiftFalcon185', 'Breakup Party', 'watched', 1),  # Logged at 2025-11-09 21:00:20
+('WiseDragon192', 'Angrezi Beat', 'watched', 1),  # Logged at 2025-11-09 21:03:04
+('WiseDragon192', 'Blinding Lights', 'watched', 1),  # Logged at 2025-11-09 21:03:11
